@@ -9,6 +9,7 @@
     <p>ApkManager is a native GTK desktop application for reading Android APK files on Debian and Fedora. It lists raw archive contents instantly and uses Apktool to decode manifests, resources, and smali for deeper inspection.</p>
   </description>
   <launchable type="desktop-id">com.github.ApkManager.desktop</launchable>
+  <icon type="stock">com.github.ApkManager</icon>
   <url type="homepage">https://github.com/</url>
   <bundle type="legal">
     <name>Apktool</name>

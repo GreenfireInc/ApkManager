@@ -25,6 +25,12 @@ namespace ApkManager {
 
         protected override void startup() {
             base.startup();
+            // Bundled app / distro / action icons under icons/scalable/{apps,actions}.
+            var display = Gdk.Display.get_default();
+            if (display != null) {
+                Gtk.IconTheme.get_for_display(display)
+                    .add_resource_path("/com/github/ApkManager/icons");
+            }
             FileManagerIcons.sync_from_settings();
             // Exported over D-Bus with the app, so a newer launcher can ask an
             // older primary instance to exit instead of handing its files to it.

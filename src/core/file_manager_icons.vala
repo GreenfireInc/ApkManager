@@ -81,7 +81,7 @@ namespace ApkManager.Core {
                 }
             }
 
-            return write_android_logo_png(output_path, size);
+            return write_mime_fallback_png(output_path, size);
         }
 
         private static string? path_from_thumbnail_arg(string arg) {
@@ -116,10 +116,10 @@ namespace ApkManager.Core {
             }
         }
 
-        private static bool write_android_logo_png(string output_path, int size) {
-            var logo_path = AppPaths.android_logo_svg();
+        private static bool write_mime_fallback_png(string output_path, int size) {
+            var logo_path = AppPaths.apk_mime_icon_svg();
             if (!FileUtils.test(logo_path, FileTest.IS_REGULAR)) {
-                warning("Android logo SVG missing: %s", logo_path);
+                warning("APK MIME icon SVG missing: %s", logo_path);
                 return false;
             }
 
@@ -128,7 +128,7 @@ namespace ApkManager.Core {
                 pixbuf.save(output_path, "png");
                 return true;
             } catch (Error e) {
-                warning("Failed to write Android logo thumbnail %s: %s", output_path, e.message);
+                warning("Failed to write APK MIME thumbnail %s: %s", output_path, e.message);
                 return false;
             }
         }
@@ -159,7 +159,7 @@ namespace ApkManager.Core {
         }
 
         private static void install_user_mime_icon() {
-            var logo_path = AppPaths.android_logo_svg();
+            var logo_path = AppPaths.apk_mime_icon_svg();
             if (!FileUtils.test(logo_path, FileTest.IS_REGULAR)) {
                 warning("Cannot install MIME icon; missing %s", logo_path);
                 return;
@@ -227,9 +227,14 @@ MimeType=%s;
                 var src = File.new_for_path(source);
                 var dst = File.new_for_path(dest);
                 if (dst.query_exists()) {
-                    var src_info = src.query_info(FileAttribute.STANDARD_SIZE, FileQueryInfoFlags.NONE);
-                    var dst_info = dst.query_info(FileAttribute.STANDARD_SIZE, FileQueryInfoFlags.NONE);
-                    if (src_info.get_size() == dst_info.get_size()) {
+                    uint8[] src_data;
+                    uint8[] dst_data;
+                    string src_etag;
+                    string dst_etag;
+                    src.load_contents(null, out src_data, out src_etag);
+                    dst.load_contents(null, out dst_data, out dst_etag);
+                    if (src_data.length == dst_data.length
+                        && Memory.cmp(src_data, dst_data, src_data.length) == 0) {
                         return;
                     }
                 }

@@ -55,9 +55,9 @@ namespace ApkManager.Windows {
 
             file_manager_icon_row = new Adw.ComboRow();
             file_manager_icon_row.title = "File manager icons";
-            file_manager_icon_row.subtitle = "Use the Android logo or extract each app's icon from its APK";
+            file_manager_icon_row.subtitle = "Use ApkManager's APK package icon or extract each app's icon from its APK";
             file_manager_icon_row.model = new Gtk.StringList(new string[] {
-                "Android logo",
+                "APK package icon",
                 "Extract from APK"
             });
             file_manager_icon_row.notify["selected"].connect(on_file_manager_icon_changed);

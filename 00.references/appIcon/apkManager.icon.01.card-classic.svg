@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="32" x2="32" y1="4" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#02c5fd" offset="0"/>
+      <stop stop-color="#2f71f9" offset="1"/>
+    </linearGradient>
+    <linearGradient id="rimA" x1="15.081" x2="12.7" y1="14.816" y2="12.171" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2dacfa" offset="0"/>
+      <stop stop-color="#2dacfa" stop-opacity="0" offset="1"/>
+    </linearGradient>
+    <linearGradient id="rimB" x1="6.745" x2="10.583" y1="1.058" y2="11.312" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3ae7fd" offset="0"/>
+      <stop stop-color="#3ae7fd" stop-opacity="0" offset="1"/>
+    </linearGradient>
+    <filter id="rimBlur" x="-0.012" y="-0.012" width="1.024" height="1.024" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation=".074"/>
+    </filter>
+    <symbol id="droid" viewBox="-172.5 -70 345 345">
+      <use stroke-width="14.4" xlink:href="#droidBody" stroke="currentColor"/>
+      <use xlink:href="#droidLimbs" transform="scale(-1,1)"/>
+      <g id="droidLimbs" stroke="currentColor" stroke-width="7.2">
+        <rect rx="6.5" transform="rotate(29)" height="86" width="13" y="-86" x="14"/>
+        <rect id="droidArm" rx="24" height="133" width="48" y="41" x="-143"/>
+        <use y="97" x="85" xlink:href="#droidArm"/>
+      </g>
+      <g id="droidBody">
+        <ellipse cy="41" rx="91" ry="84"/>
+        <rect rx="22" height="182" width="182" y="20" x="-91"/>
+      </g>
+      <g stroke="currentColor" stroke-width="7.2" fill="currentColor">
+        <path d="m-95 44.5h190"/><circle cx="-42" r="4"/><circle cx="42" r="4"/>
+      </g>
+    </symbol>
+  </defs>
+  <path d="M20.26 4c-5.782 0-9.743 1.725-12.321 4.535C5.374 11.331 4 15.34 4 19.876v24.248c0 4.538 1.374 8.545 3.939 11.341C10.517 58.275 14.479 60 20.26 60h23.549c5.782 0 9.743-1.724 12.321-4.535C58.695 52.67 60 49.03 60 44.125V20.786c0-5.935-1.305-9.456-3.87-12.252C53.552 5.725 49.59 4 43.809 4H25.494z" fill="url(#bg)"/>
+  <g transform="scale(3.7796)" filter="url(#rimBlur)" opacity=".75">
+    <path d="M5.36 1.058c-1.53 0-2.577.457-3.26 1.2-.678.74-1.042 1.8-1.042 3.001v6.415c0 1.2.364 2.26 1.043 3 .682.744 1.73 1.2 3.26 1.2h6.23c1.53 0 2.577-.456 3.26-1.2.678-.739 1.024-1.702 1.024-3V5.5c0-1.57-.346-2.502-1.024-3.242-.683-.743-1.73-1.2-3.26-1.2H6.745zm0 .264h6.232c1.477 0 2.437.432 3.064 1.116.634.69.954 1.53.954 3.062v6.174c0 1.251-.322 2.134-.954 2.822-.627.684-1.587 1.114-3.064 1.114H5.359c-1.477 0-2.437-.43-3.064-1.114-.625-.682-.973-1.675-.973-2.822V5.26c0-1.148.348-2.14.973-2.822.627-.684 1.587-1.116 3.064-1.116z" fill="url(#rimA)"/>
+    <path d="M5.36 1.058c-1.53 0-2.577.457-3.26 1.2-.678.74-1.042 1.8-1.042 3.001v6.415c0 1.2.364 2.26 1.043 3 .682.744 1.73 1.2 3.26 1.2h6.23c1.53 0 2.577-.456 3.26-1.2.678-.739 1.024-1.702 1.024-3V5.5c0-1.57-.346-2.502-1.024-3.242-.683-.743-1.73-1.2-3.26-1.2H6.745zm0 .264h6.232c1.477 0 2.437.432 3.064 1.116.634.69.954 1.53.954 3.062v6.174c0 1.251-.322 2.134-.954 2.822-.627.684-1.587 1.114-3.064 1.114H5.359c-1.477 0-2.437-.43-3.064-1.114-.625-.682-.973-1.675-.973-2.822V5.26c0-1.148.348-2.14.973-2.822.627-.684 1.587-1.116 3.064-1.116z" fill="url(#rimB)"/>
+  </g>
+  <g transform="matrix(.5 0 0 .5 0 -1)">
+    <path d="M40 32h48a8 8 0 018 8v16H32V40a8 8 0 018-8z" fill="#fff" opacity=".9"/>
+    <path d="M32 56h64v40a12 12 0 01-12 12H44a12 12 0 01-12-12z" fill="#fdfdfd"/>
+  </g>
+  <use xlink:href="#droid" x="21" y="17" width="22" height="22" fill="#a4c639" color="#fff"/>
+  <rect x="24" y="42" width="16" height="5" rx="1" fill="#3584e4"/>
+</svg>
