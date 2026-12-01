@@ -34,7 +34,7 @@ install_data('../public/assets/icons/operatingSystems/android.svg',
   install_dir: join_paths(get_option('datadir'), 'apk-manager', 'icons', 'operatingSystems')
 )
 
-install_data('../public/assets/icons/operatingSystems/android.svg',
+install_data('../public/assets/icons/appIcon/apkManager.apkPackage.svg',
   install_dir: join_paths(get_option('datadir'), 'icons', 'hicolor', 'scalable', 'mimetypes'),
   rename: 'application-vnd.android.package-archive.svg'
 )
@@ -74,10 +74,19 @@ gnome.post_install(
   update_desktop_database: true
 )
 
-install_data('../public/assets/icons/operatingSystems/android.svg',
+install_data('../public/assets/icons/appIcon/apkManager.svg',
   install_dir: join_paths(get_option('datadir'), 'icons', 'hicolor', 'scalable', 'apps'),
   rename: 'com.github.ApkManager.svg'
 )
+
+foreach icon : [
+  'apkManager.svg',
+  'apkManager.apkPackage.svg'
+]
+  install_data('../public/assets/icons/appIcon/' + icon,
+    install_dir: join_paths(get_option('datadir'), 'apk-manager', 'icons', 'appIcon')
+  )
+endforeach
 
 store_repo_icon_dir = join_paths(get_option('datadir'), 'apk-manager', 'icons', 'storesRepositories')
 foreach icon : [

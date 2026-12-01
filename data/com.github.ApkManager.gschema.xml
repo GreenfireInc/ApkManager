@@ -32,7 +32,7 @@
     <key name="file-manager-icon-mode" type="s">
       <default>'android-logo'</default>
       <summary>File manager icon source</summary>
-      <description>Whether installed apps use the Android logo or an icon extracted from each APK.</description>
+      <description>Whether .apk files use ApkManager's APK package icon or an icon extracted from each APK.</description>
     </key>
     <key name="runtime-engine" type="s">
       <default>'waydroid'</default>

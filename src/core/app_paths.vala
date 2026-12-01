@@ -87,6 +87,24 @@ namespace ApkManager.Core {
             }
         }
 
+        // ApkManager's own logo (launcher / About / branding).
+        public static string app_logo_svg() {
+            return asset_icon("appIcon", "apkManager.svg");
+        }
+
+        public static string? app_logo_resource() {
+            return asset_icon_resource("appIcon", "apkManager.svg");
+        }
+
+        // APK MIME-type icon and thumbnailer fallback when an APK has no extractable icon.
+        public static string apk_mime_icon_svg() {
+            return asset_icon("appIcon", "apkManager.apkPackage.svg");
+        }
+
+        public static string? apk_mime_icon_resource() {
+            return asset_icon_resource("appIcon", "apkManager.apkPackage.svg");
+        }
+
         public static string android_logo_svg() {
             var env = Environment.get_variable("APK_MANAGER_ASSETS_DIR");
             if (env != null && env.strip() != "") {

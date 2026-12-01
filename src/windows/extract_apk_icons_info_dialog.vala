@@ -34,7 +34,7 @@ namespace ApkManager.Windows {
             box.append(icon);
 
             var intro = new Gtk.Label(
-                "ApkManager is about to configure your file manager so each .apk file can show its own app icon instead of a generic Android logo."
+                "ApkManager is about to configure your file manager so each .apk file can show its own app icon instead of the APK package icon."
             );
             intro.wrap = true;
             intro.max_width_chars = 42;
@@ -75,7 +75,7 @@ namespace ApkManager.Windows {
             box.append(link);
 
             var fallback = new Gtk.Label(
-                "If an APK has no usable icon, the Android logo from ApkManager is used as a fallback. You may need to clear ~/.cache/thumbnails/ and reopen your file manager to refresh existing APK icons."
+                "If an APK has no usable icon, ApkManager's APK package icon is used as a fallback. You may need to clear ~/.cache/thumbnails/ and reopen your file manager to refresh existing APK icons."
             );
             fallback.wrap = true;
             fallback.max_width_chars = 42;
