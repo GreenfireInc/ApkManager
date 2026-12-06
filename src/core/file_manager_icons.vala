@@ -34,6 +34,7 @@ namespace ApkManager.Core {
 
         public static void sync_from_settings() {
             ensure_user_mime_registration();
+            ensure_hicolor_index_theme();
             install_user_mime_icon();
             install_user_thumbnailer();
             run_update_mime_database();
@@ -75,7 +76,7 @@ namespace ApkManager.Core {
                 var icon_ref = ApkDisplayName.application_icon_ref(apk_path);
                 if (icon_ref != null) {
                     var icon_bytes = ApkIcon.load(apk_path, icon_ref);
-                    if (icon_bytes != null && write_scaled_png(icon_bytes, output_path, size)) {
+                    if (icon_bytes != null && write_scaled_image(icon_bytes, output_path, size)) {
                         return true;
                     }
                 }
@@ -96,20 +97,26 @@ namespace ApkManager.Core {
             return arg;
         }
 
-        private static bool write_scaled_png(Bytes png_bytes, string output_path, int size) {
+        // Decode PNG/WebP/JPEG bytes from the APK, then scale. from_bytes() needs
+        // raw pixel dimensions and must not be used for encoded image files.
+        private static bool write_scaled_image(Bytes image_bytes, string output_path, int size) {
             try {
-                var pixbuf = new Gdk.Pixbuf.from_bytes(
-                    png_bytes,
-                    Gdk.Colorspace.RGB,
-                    true,
-                    8,
-                    0,
-                    0,
-                    0
-                );
-                var scaled = pixbuf.scale_simple(size, size, Gdk.InterpType.BILINEAR);
+                var stream = new MemoryInputStream.from_bytes(image_bytes);
+                var pixbuf = new Gdk.Pixbuf.from_stream(stream, null);
+                if (pixbuf == null) {
+                    warning("Could not decode APK icon image for %s", output_path);
+                    return false;
+                }
+                Gdk.Pixbuf scaled = pixbuf;
+                if (pixbuf.width != size || pixbuf.height != size) {
+                    scaled = pixbuf.scale_simple(size, size, Gdk.InterpType.BILINEAR);
+                }
+                if (scaled == null) {
+                    warning("Could not scale APK icon for %s", output_path);
+                    return false;
+                }
                 scaled.save(output_path, "png");
-                return true;
+                return FileUtils.test(output_path, FileTest.IS_REGULAR);
             } catch (Error e) {
                 warning("Failed to write APK thumbnail %s: %s", output_path, e.message);
                 return false;
@@ -125,22 +132,22 @@ namespace ApkManager.Core {
 
             try {
                 var pixbuf = new Gdk.Pixbuf.from_file_at_scale(logo_path, size, size, true);
+                if (pixbuf == null) {
+                    return false;
+                }
                 pixbuf.save(output_path, "png");
-                return true;
+                return FileUtils.test(output_path, FileTest.IS_REGULAR);
             } catch (Error e) {
                 warning("Failed to write APK MIME thumbnail %s: %s", output_path, e.message);
                 return false;
             }
         }
 
+        // XDG shared-mime-info looks under $XDG_DATA_HOME/mime, not under apk-manager/.
         private static void ensure_user_mime_registration() {
-            var mime_dir = Path.build_filename(user_data_share_dir(), "mime", "packages");
+            var mime_dir = Path.build_filename(xdg_data_home(), "mime", "packages");
             DirUtils.create_with_parents(mime_dir, 0755);
             var dest = Path.build_filename(mime_dir, "%s.xml".printf(MIME_ICON_NAME));
-            if (FileUtils.test(dest, FileTest.IS_REGULAR)) {
-                return;
-            }
-
             var xml = """<?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="%s">
@@ -152,9 +159,58 @@ namespace ApkManager.Core {
 """.printf(MIME_TYPE);
 
             try {
+                if (FileUtils.test(dest, FileTest.IS_REGULAR)) {
+                    string existing;
+                    FileUtils.get_contents(dest, out existing);
+                    if (existing == xml) {
+                        return;
+                    }
+                }
                 FileUtils.set_contents(dest, xml);
             } catch (FileError e) {
                 warning("Could not write MIME package %s: %s", dest, e.message);
+            }
+        }
+
+        // Without index.theme, some file managers skip ~/.local/share/icons/hicolor.
+        private static void ensure_hicolor_index_theme() {
+            var theme_dir = Path.build_filename(xdg_data_home(), "icons", "hicolor");
+            DirUtils.create_with_parents(theme_dir, 0755);
+            var dest = Path.build_filename(theme_dir, "index.theme");
+            if (FileUtils.test(dest, FileTest.IS_REGULAR)) {
+                return;
+            }
+
+            var system = "/usr/share/icons/hicolor/index.theme";
+            if (FileUtils.test(system, FileTest.IS_REGULAR)) {
+                copy_if_changed(system, dest);
+                return;
+            }
+
+            var minimal = """[Icon Theme]
+Name=Hicolor
+Comment=Fallback icon theme
+Hidden=true
+Directories=scalable/apps,scalable/mimetypes
+
+[scalable/apps]
+Size=48
+Type=Scalable
+MinSize=1
+MaxSize=256
+Context=Applications
+
+[scalable/mimetypes]
+Size=48
+Type=Scalable
+MinSize=1
+MaxSize=256
+Context=MimeTypes
+""";
+            try {
+                FileUtils.set_contents(dest, minimal);
+            } catch (FileError e) {
+                warning("Could not write hicolor index.theme: %s", e.message);
             }
         }
 
@@ -166,7 +222,7 @@ namespace ApkManager.Core {
             }
 
             var dest_dir = Path.build_filename(
-                user_data_share_dir(),
+                xdg_data_home(),
                 "icons",
                 "hicolor",
                 "scalable",
@@ -184,7 +240,8 @@ namespace ApkManager.Core {
                 return;
             }
 
-            var dest_dir = Path.build_filename(user_data_share_dir(), "thumbnailers");
+            // Tumbler only reads $XDG_DATA_HOME/thumbnailers and /usr/share/thumbnailers.
+            var dest_dir = Path.build_filename(xdg_data_home(), "thumbnailers");
             DirUtils.create_with_parents(dest_dir, 0755);
             var dest = Path.build_filename(dest_dir, THUMBNAILER_BASENAME);
             var contents = """[Thumbnailer Entry]
@@ -202,7 +259,7 @@ MimeType=%s;
         }
 
         private static void run_update_mime_database() {
-            var mime_dir = Path.build_filename(user_data_share_dir(), "mime");
+            var mime_dir = Path.build_filename(xdg_data_home(), "mime");
             if (!FileUtils.test(mime_dir, FileTest.IS_DIR)) {
                 return;
             }
@@ -244,8 +301,8 @@ MimeType=%s;
             }
         }
 
-        private static string user_data_share_dir() {
-            return Path.build_filename(Environment.get_user_data_dir(), DATA_DIRNAME);
+        private static string xdg_data_home() {
+            return Environment.get_user_data_dir();
         }
     }
 }

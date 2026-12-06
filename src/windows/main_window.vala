@@ -430,9 +430,9 @@ namespace ApkManager.Windows {
             content_box.append(detail_stack);
 
             empty_page = new Adw.StatusPage();
-            empty_page.icon_name = "application-x-android-package";
+            empty_page.icon_name = Core.APPLICATION_ID;
             empty_page.title = "No APK selected";
-            empty_page.description = "Open an Android package to browse its raw archive entries and decode with Apktool.";
+            empty_page.description = "Open an Android package to browse its raw archive entries, decode with Apktool, or run with the installed runtime layer.";
 
             content_stack = new Adw.ViewStack();
             content_stack.add_titled(empty_page, "empty", "Empty");

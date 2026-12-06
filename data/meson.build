@@ -39,6 +39,11 @@ install_data('../public/assets/icons/appIcon/apkManager.apkPackage.svg',
   rename: 'application-vnd.android.package-archive.svg'
 )
 
+# So file managers search this prefix's hicolor tree for the MIME / app icons above.
+install_data('icons/hicolor/index.theme',
+  install_dir: join_paths(get_option('datadir'), 'icons', 'hicolor')
+)
+
 gsettings_schemas = files('com.github.ApkManager.gschema.xml')
 schema_dir = join_paths(get_option('datadir'), 'glib-2.0', 'schemas')
 
