@@ -27,6 +27,7 @@ core_sources = files(
   'src/core/apk_install_filename.vala',
   'src/core/app_paths.vala',
   'src/core/apk_archive.vala',
+  'src/core/archive_entry_opener.vala',
   'src/core/apktool_runner.vala',
   'src/core/decode_session.vala',
   'src/core/decode_session_registry.vala',

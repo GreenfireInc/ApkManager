@@ -52,6 +52,15 @@ namespace ApkManager.Core {
             }
         }
 
+        // Temporary extracts of APK entries opened with the OS default application.
+        public static string open_exports_dir {
+            owned get {
+                var dir = Path.build_filename(cache_dir, OPEN_DIRNAME);
+                DirUtils.create_with_parents(dir, 0700);
+                return dir;
+            }
+        }
+
         public static string apktool_jar_path {
             owned get {
                 var env = Environment.get_variable("APK_MANAGER_APKTOOL_JAR");
