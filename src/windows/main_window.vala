@@ -315,6 +315,8 @@ namespace ApkManager.Windows {
             archive_tree.append_column(col_name);
             archive_tree.append_column(col_size);
             archive_tree.append_column(col_kind);
+            archive_tree.get_selection().set_mode(Gtk.SelectionMode.SINGLE);
+            archive_tree.row_activated.connect(on_archive_entry_activated);
 
             var files_scrolled = new Gtk.ScrolledWindow();
             files_scrolled.child = archive_tree;
@@ -1044,6 +1046,41 @@ namespace ApkManager.Windows {
                 }
             } catch (Error e) {
                 status_label.set_text("Failed to read archive: %s".printf(e.message));
+            }
+        }
+
+        // Double-click / Enter: open the ZIP member (or decoded twin) with the OS default app.
+        private void on_archive_entry_activated(
+            Gtk.TreeView tree,
+            Gtk.TreePath path,
+            Gtk.TreeViewColumn? column
+        ) {
+            Gtk.TreeIter iter;
+            if (!archive_store.get_iter(out iter, path)) {
+                return;
+            }
+            if (active_session == null) {
+                return;
+            }
+
+            string entry_path;
+            string type_label;
+            archive_store.get(iter, 0, out entry_path, 2, out type_label);
+
+            if (type_label == "directory" || entry_path.has_suffix("/")) {
+                status_label.set_text("\"%s\" is a directory".printf(entry_path));
+                return;
+            }
+
+            try {
+                ArchiveEntryOpener.open_with_default_app(
+                    active_session.apk_path,
+                    entry_path,
+                    active_session.cache_dir
+                );
+                status_label.set_text("Opened %s".printf(Path.get_basename(entry_path)));
+            } catch (Error e) {
+                status_label.set_text("Could not open entry: %s".printf(e.message));
             }
         }
 

@@ -9,7 +9,10 @@ namespace ApkManager.Core {
     public const string DECODED_DIRNAME = "decoded";
     public const string DOWNLOADS_DIRNAME = "downloads";
     public const string FRAMEWORKS_DIRNAME = "frameworks";
+    public const string OPEN_DIRNAME = "open";
     public const int DEFAULT_DECODE_JOBS = 4;
     public const int DEFAULT_JAVA_HEAP_MB = 1024;
     public const int64 MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
+    // Cap for extracting a ZIP member to open with the desktop default app.
+    public const int64 MAX_OPEN_EXPORT_BYTES = 32 * 1024 * 1024;
 }
