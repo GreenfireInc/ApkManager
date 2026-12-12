@@ -1011,7 +1011,10 @@ namespace ApkManager.Windows {
             }
 
             try {
-                var meta = ApkMetadata.from_decode_dir(active_session.cache_dir);
+                var meta = ApkMetadata.from_decode_dir(
+                    active_session.cache_dir,
+                    active_session.apk_path
+                );
                 properties_content_box.append(
                     ManifestPopup.build_properties_view(active_session.apk_path, meta)
                 );
@@ -1049,7 +1052,7 @@ namespace ApkManager.Windows {
             }
         }
 
-        // Double-click / Enter: open the ZIP member (or decoded twin) with the OS default app.
+        // Double-click / Enter: image → source → hex → OS default app.
         private void on_archive_entry_activated(
             Gtk.TreeView tree,
             Gtk.TreePath path,
@@ -1073,15 +1076,107 @@ namespace ApkManager.Windows {
             }
 
             try {
+                if (ArchiveEntryOpener.is_image_candidate(entry_path)
+                    && try_open_in_image_view(entry_path)) {
+                    return;
+                }
+                if (ArchiveEntryOpener.is_source_view_candidate(entry_path)
+                    && try_open_in_source_view(entry_path)) {
+                    return;
+                }
+                if (ArchiveEntryOpener.is_hex_view_candidate(entry_path)
+                    && try_open_in_hex_view(entry_path)) {
+                    return;
+                }
+
                 ArchiveEntryOpener.open_with_default_app(
                     active_session.apk_path,
                     entry_path,
                     active_session.cache_dir
                 );
-                status_label.set_text("Opened %s".printf(Path.get_basename(entry_path)));
+                status_label.set_text("Opened %s in the system default application".printf(
+                    Path.get_basename(entry_path)
+                ));
             } catch (Error e) {
                 status_label.set_text("Could not open entry: %s".printf(e.message));
             }
+        }
+
+        private bool try_open_in_image_view(string entry_path) throws Error {
+            var on_disk = ArchiveEntryOpener.materialize_entry(
+                active_session.apk_path,
+                entry_path,
+                active_session.cache_dir
+            );
+            try {
+                ImageViewWindow.present_file(this, on_disk, entry_path);
+                status_label.set_text("Opened image %s".printf(entry_path));
+                return true;
+            } catch (Error e) {
+                // Fall through to system default / hex if the raster cannot be decoded.
+                warning("In-app image view failed for %s: %s", entry_path, e.message);
+                return false;
+            }
+        }
+
+        private bool try_open_in_hex_view(string entry_path) throws Error {
+            var on_disk = ArchiveEntryOpener.materialize_entry(
+                active_session.apk_path,
+                entry_path,
+                active_session.cache_dir
+            );
+            HexViewWindow.present_file(this, on_disk, entry_path);
+            status_label.set_text("Opened hex view of %s".printf(entry_path));
+            return true;
+        }
+
+        // Prefer decoded on-disk text; fall back to a raw extract only when it looks like UTF-8 text.
+        private bool try_open_in_source_view(string entry_path) throws Error {
+            string? on_disk = ArchiveEntryOpener.resolve_decoded_file(
+                active_session.cache_dir,
+                entry_path
+            );
+            bool from_decode = on_disk != null;
+
+            if (on_disk == null) {
+                var lower = Path.get_basename(entry_path).casefold();
+                if (lower.has_suffix(".smali") || lower.has_suffix(".yml") || lower.has_suffix(".yaml")) {
+                    status_label.set_text(
+                        "Run Full Decode to view \"%s\" in the source viewer".printf(entry_path)
+                    );
+                    return true;
+                }
+                on_disk = ArchiveEntryOpener.materialize_entry(
+                    active_session.apk_path,
+                    entry_path,
+                    null
+                );
+            }
+
+            if (!ArchiveEntryOpener.looks_like_text_file(on_disk)) {
+                if (from_decode) {
+                    status_label.set_text(
+                        "\"%s\" is not plain text; opening with the system default application".printf(
+                            Path.get_basename(entry_path)
+                        )
+                    );
+                    return false;
+                }
+                status_label.set_text(
+                    "\"%s\" is binary XML in the APK. Run Quick Manifest or Full Decode, then open it again.".printf(
+                        Path.get_basename(entry_path)
+                    )
+                );
+                return true;
+            }
+
+            SourceViewWindow.present_file(this, on_disk, entry_path);
+            status_label.set_text(
+                from_decode
+                    ? "Opened decoded %s".printf(entry_path)
+                    : "Opened %s in the source viewer".printf(entry_path)
+            );
+            return true;
         }
 
         private void on_run_apk_clicked() {
@@ -1392,7 +1487,7 @@ namespace ApkManager.Windows {
                     session.state = DecodeState.DECODED;
                     if (mode == DecodeMode.MANIFEST_ONLY) {
                         try {
-                            var meta = ApkMetadata.from_decode_dir(final_dir);
+                            var meta = ApkMetadata.from_decode_dir(final_dir, session.apk_path);
                             session.label = meta.display_name(session.apk_path);
                             refresh_sessions();
                         } catch (Error e) {

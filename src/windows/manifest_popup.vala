@@ -41,6 +41,19 @@ namespace ApkManager.Windows {
             identity.title = "Application";
             identity.add(row("Package", meta.package_name));
             identity.add(row("Version", meta.version_line()));
+            // Optional fields from APK evidence (see docs/research/...build-language...).
+            if (meta.description != "") {
+                identity.add(row("Description", meta.description));
+            }
+            if (meta.author != "") {
+                identity.add(row("Company / Author", meta.author));
+            }
+            if (meta.website != "") {
+                identity.add(website_row(meta.website));
+            }
+            if (meta.build_language != "") {
+                identity.add(row("Build language", meta.build_language));
+            }
             identity.add(file_row(
                 apk_path,
                 meta.apk_file_name != "" ? meta.apk_file_name : Path.get_basename(apk_path)
@@ -85,6 +98,27 @@ namespace ApkManager.Windows {
             item.title = title;
             item.subtitle = value != "" ? value : "—";
             item.subtitle_selectable = true;
+            return item;
+        }
+
+        private static Adw.ActionRow website_row(string url) {
+            var item = new Adw.ActionRow();
+            item.title = "Company / Author Website";
+            item.subtitle = url;
+            item.subtitle_selectable = true;
+            item.activatable = true;
+            item.add_suffix(new Gtk.Image.from_icon_name("web-browser-symbolic"));
+            item.activated.connect(() => {
+                var uri = url;
+                if (uri.has_prefix("www.")) {
+                    uri = "https://" + uri;
+                }
+                try {
+                    AppInfo.launch_default_for_uri(uri, null);
+                } catch (Error e) {
+                    warning("Could not open %s: %s", uri, e.message);
+                }
+            });
             return item;
         }
 

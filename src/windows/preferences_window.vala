@@ -426,9 +426,22 @@ namespace ApkManager.Windows {
             string filename;
             switch (engine) {
             case RuntimeEngine.LEPTON:
-                // White-on-transparent mark: load it as a symbolic icon so GTK tints it to the
-                // theme's foreground color instead of drawing it invisibly on light themes.
+                // Dark-on-transparent symbolic mark from runtime.lepton.symbolic.svg so GTK
+                // tints it to the theme foreground (visible on light and dark themes).
+                icon.paintable = null;
                 icon.icon_name = "runtime-lepton-symbolic";
+                var display = icon.get_display();
+                if (display != null
+                    && Gtk.IconTheme.get_for_display(display).has_icon("runtime-lepton-symbolic")) {
+                    return;
+                }
+                if (load_runtime_svg_paintable(
+                        icon,
+                        "/com/github/ApkManager/icons/scalable/actions/runtime-lepton-symbolic.svg",
+                        AppPaths.runtime_icon("runtime.lepton.symbolic.svg"))) {
+                    return;
+                }
+                icon.icon_name = "application-x-executable-symbolic";
                 return;
             case RuntimeEngine.ANDROID_TRANSLATION_LAYER:
                 filename = "runtime.androidTranslationLayer.svg";
@@ -438,27 +451,41 @@ namespace ApkManager.Windows {
                 break;
             }
 
+            icon.icon_name = null;
             var resource = AppPaths.runtime_icon_resource(filename);
-            if (resource != null) {
-                try {
-                    var bytes = GLib.resources_lookup_data(resource, ResourceLookupFlags.NONE);
-                    icon.paintable = Gdk.Texture.from_bytes(bytes);
-                    return;
-                } catch (Error e) {
-                    warning("Could not load icon %s: %s", resource, e.message);
-                }
+            if (resource != null
+                && load_runtime_svg_paintable(icon, resource, null)) {
+                return;
             }
 
             var path = AppPaths.runtime_icon(filename);
-            if (FileUtils.test(path, FileTest.EXISTS)) {
-                try {
-                    icon.paintable = Gdk.Texture.from_filename(path);
-                    return;
-                } catch (Error e) {
-                    warning("Could not load icon file %s: %s", path, e.message);
-                }
+            if (load_runtime_svg_paintable(icon, null, path)) {
+                return;
             }
             icon.icon_name = "application-x-executable-symbolic";
+        }
+
+        private static bool load_runtime_svg_paintable(Gtk.Image icon, string? resource, string? path) {
+            try {
+                Bytes? bytes = null;
+                if (resource != null) {
+                    bytes = GLib.resources_lookup_data(resource, ResourceLookupFlags.NONE);
+                } else if (path != null && FileUtils.test(path, FileTest.EXISTS)) {
+                    uint8[] data;
+                    FileUtils.get_data(path, out data);
+                    bytes = new Bytes(data);
+                }
+                if (bytes == null) {
+                    return false;
+                }
+                var stream = new MemoryInputStream.from_bytes(bytes);
+                var pixbuf = new Gdk.Pixbuf.from_stream_at_scale(stream, 64, 64, true);
+                icon.paintable = Gdk.Texture.for_pixbuf(pixbuf);
+                return true;
+            } catch (Error e) {
+                warning("Could not load runtime icon: %s", e.message);
+                return false;
+            }
         }
 
         private void on_preferred_repository_changed() {

@@ -10,6 +10,10 @@ namespace ApkManager.Core {
         public string apk_file_name { get; set; default = ""; }
         public string icon_ref { get; set; default = ""; }
         public string label_ref { get; set; default = ""; }
+        public string description { get; set; default = ""; }
+        public string author { get; set; default = ""; }
+        public string website { get; set; default = ""; }
+        public string build_language { get; set; default = ""; }
         public Gee.ArrayList<string> permissions = new Gee.ArrayList<string>();
 
         public string display_name(string? apk_path = null) {
@@ -44,7 +48,7 @@ namespace ApkManager.Core {
             return "";
         }
 
-        public static ApkMetadata from_decode_dir(string decode_dir) throws Error {
+        public static ApkMetadata from_decode_dir(string decode_dir, string? apk_path = null) throws Error {
             var manifest = Path.build_filename(decode_dir, "AndroidManifest.xml");
             var yml = Path.build_filename(decode_dir, "apktool.yml");
             if (!FileUtils.test(manifest, FileTest.EXISTS) && !FileUtils.test(yml, FileTest.EXISTS)) {
@@ -58,6 +62,13 @@ namespace ApkManager.Core {
             if (FileUtils.test(manifest, FileTest.EXISTS)) {
                 meta.load_manifest(manifest);
             }
+
+            // Description / author / website / build language when the APK exposes them.
+            var optional = ApkOptionalInfo.collect(apk_path, decode_dir);
+            meta.description = optional.description;
+            meta.author = optional.author;
+            meta.website = optional.website;
+            meta.build_language = optional.build_language;
             return meta;
         }
 
