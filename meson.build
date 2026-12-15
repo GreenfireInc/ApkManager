@@ -35,6 +35,7 @@ core_sources = files(
   'src/core/store_clearer.vala',
   'src/core/file_manager_icons.vala',
   'src/core/apk_metadata.vala',
+  'src/core/apk_optional_info.vala',
   'src/core/apk_icon.vala',
   'src/core/apk_binary_xml.vala',
   'src/core/apk_vector_drawable.vala',

@@ -22,7 +22,7 @@
   <gresource prefix="/com/github/ApkManager/icons/scalable/actions">
     <file alias="qr-code-symbolic.svg">public/assets/icons/actions/qr-code-symbolic.svg</file>
     <file alias="github-symbolic.svg">public/assets/icons/other/github.svg</file>
-    <file alias="runtime-lepton-symbolic.svg">public/assets/icons/runtimes/runtime.lepton-symbolic.svg</file>
+    <file alias="runtime-lepton-symbolic.svg">public/assets/icons/runtimes/runtime.lepton.symbolic.svg</file>
   </gresource>
   <gresource prefix="/com/github/ApkManager/icons/scalable/apps">
     <file alias="com.github.ApkManager.svg">public/assets/icons/appIcon/apkManager.svg</file>

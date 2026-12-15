@@ -15,7 +15,10 @@ app_sources = files(
   'windows/runtime_install_dialog.vala',
   'windows/get_apks_window.vala',
   'windows/get_apk_confirm_dialog.vala',
-  'windows/manifest_popup.vala'
+  'windows/manifest_popup.vala',
+  'windows/source_view_window.vala',
+  'windows/image_view_window.vala',
+  'windows/hex_view_window.vala'
 )
 
 executable('apk-manager',
