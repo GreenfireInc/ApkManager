@@ -140,6 +140,15 @@ namespace ApkManager.Windows {
             "AppManager-3.8.0-anylinux-x86_64.AppImage";
         private const string APP_MANAGER_APPIMAGE_URL =
             "https://github.com/kem-a/AppManager/releases/download/v3.8.0/AppManager-3.8.0-anylinux-x86_64.AppImage";
+        // The apksim pack is about 600 MB once installed. Leave headroom for the CLI too.
+        private const uint64 DROIDSIM_FREE_BYTES = 1ULL * 1024 * 1024 * 1024;
+        private const string DROIDSIM_INSTALL_URL =
+            "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh";
+        private const string DROIDSIM_INSTALL_STEPS =
+            "curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash\n" +
+            "android update\n" +
+            "# ApkManager runs an APK with:\n" +
+            "# ANDROID_CLI_APKSIM=1 android apksim -- /path/to/app.apk";
         // 600 MB tarball in ~/Downloads plus 1.5 GB unpacked, with headroom.
         private const uint64 LEPTON_FREE_BYTES = 3ULL * 1024 * 1024 * 1024;
         private const string LEPTON_X86_STEPS =
@@ -296,6 +305,10 @@ namespace ApkManager.Windows {
                 install_button.tooltip_text =
                     "Install %s dependencies, download Android Translation Layer, and install it with AppManager"
                     .printf(distro_name);
+            } else if (engine == RuntimeEngine.DROIDSIM) {
+                install_button.tooltip_text =
+                    "Install %s dependencies, download Android CLI, and update it for DroidSim"
+                    .printf(distro_name);
             } else {
                 install_button.tooltip_text = "Run these %s install commands in a terminal".printf(distro_name);
             }
@@ -344,6 +357,10 @@ namespace ApkManager.Windows {
                 yield install_android_translation_layer(distro, commands);
                 return;
             }
+            if (engine == RuntimeEngine.DROIDSIM) {
+                yield install_droidsim(distro, commands);
+                return;
+            }
             if (engine == RuntimeEngine.LEPTON) {
                 yield require_free_space(LEPTON_FREE_BYTES);
             }
@@ -370,6 +387,36 @@ namespace ApkManager.Windows {
             var app_manager = yield ensure_app_manager();
             var message = last_status_line(yield run_captured({ app_manager, "install", appimage }));
             toast(message != "" ? message : "Android Translation Layer installed");
+        }
+
+        // Same shape as Android Translation Layer: the terminal only installs
+        // that distro's packages. ApkManager then runs Google's installer, which
+        // puts the `android` command in ~/.local/bin, and `android update`.
+        private async void install_droidsim(string distro, string commands) throws Error {
+            var arch = (yield run_captured({ "uname", "-m" })).strip();
+            if (arch != "x86_64") {
+                throw new IOError.FAILED("DroidSim's Android CLI build is for x86_64 Linux only.");
+            }
+            yield require_free_space(DROIDSIM_FREE_BYTES);
+            var dependency = commands.split("\n", 2)[0].strip();
+            toast("Opening a terminal to install %s dependencies".printf(distro));
+            yield open_terminal_script(dependency);
+            if (Environment.find_program_in_path("curl") == null) {
+                throw new IOError.FAILED("curl is not available. Install it in the terminal, then try again.");
+            }
+
+            toast("Installing Android CLI to ~/.local/bin");
+            yield run_captured({
+                "bash", "-c",
+                "set -o pipefail; curl -fsSL %s | bash".printf(Shell.quote(DROIDSIM_INSTALL_URL))
+            });
+            var program = RuntimeRunner.droidsim_program();
+            if (program == null) {
+                throw new IOError.FAILED("Android CLI did not appear in ~/.local/bin.");
+            }
+            toast("Updating Android CLI");
+            var message = last_status_line(yield run_captured({ program, "update" }));
+            toast(message != "" ? message : "DroidSim is ready. The first APK launch downloads about 600 MB.");
         }
 
         // docs/strategies/20261121.strategy.apkmanager.android-translation-layer.build-appimage-from-source.claude-opus-5.5.md,
@@ -544,6 +591,8 @@ namespace ApkManager.Windows {
             switch (engine) {
             case RuntimeEngine.ANDROID_TRANSLATION_LAYER:
                 return "atl";
+            case RuntimeEngine.DROIDSIM:
+                return "droidsim";
             case RuntimeEngine.LEPTON:
                 return "lepton";
             default:
@@ -622,6 +671,39 @@ namespace ApkManager.Windows {
                         "https://github.com/pkgforge-dev/android_translation_layer-AppImage/releases"
                     },
                     link_labels = { "Source code", "Build from source", "AppImage releases" }
+                },
+                RuntimeGuide() {
+                    engine = RuntimeEngine.DROIDSIM,
+                    page_name = guide_page_name(RuntimeEngine.DROIDSIM),
+                    title = "DroidSim",
+                    summary = "Google's experimental apksim, also called DroidSim. It runs an APK with Android 17's runtime directly on the desktop, without a virtual machine. The command stays hidden until ANDROID_CLI_APKSIM is set.",
+                    requirements = "An x86_64 Linux PC (ARM64 is not supported), curl, and about 1 GB free. The first launch of an APK downloads the apksim pack, about 600 MB once installed. There is no Google Play Services or camera. Apps that need those can crash or show a black window.",
+                    distros = {
+                        DistroSteps() {
+                            name = "Debian",
+                            icon_name = "apk-manager-distro-debian",
+                            note = "Android CLI for your user, in ~/.local/bin",
+                            commands = "sudo apt install curl ca-certificates\n" + DROIDSIM_INSTALL_STEPS
+                        },
+                        DistroSteps() {
+                            name = "Ubuntu / Linux Mint",
+                            icon_name = "apk-manager-distro-ubuntu",
+                            note = "Android CLI for your user, in ~/.local/bin",
+                            commands = "sudo apt install curl ca-certificates\n" + DROIDSIM_INSTALL_STEPS
+                        },
+                        DistroSteps() {
+                            name = "Fedora",
+                            icon_name = "apk-manager-distro-fedora",
+                            note = "Android CLI for your user, in ~/.local/bin",
+                            commands = "sudo dnf install curl ca-certificates\n" + DROIDSIM_INSTALL_STEPS
+                        }
+                    },
+                    link_urls = {
+                        "https://developer.android.com/tools/agents/android-cli/download",
+                        "https://developer.android.com/cli",
+                        "https://www.androidauthority.com/apksim-run-android-apps-on-mac-without-emulator-3746024/"
+                    },
+                    link_labels = { "Android CLI download", "Android CLI", "apksim report" }
                 },
                 RuntimeGuide() {
                     engine = RuntimeEngine.LEPTON,

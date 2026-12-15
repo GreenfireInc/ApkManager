@@ -1,0 +1,63 @@
+12/14/2026
+
+Research.Linux: Android.APKSim
+
+
+
+
+
+
+
+
+
+To get apksim (also known as droidsim) running on Linux, you need an x86_64 Linux PC, Google's Android CLI, and an APK file. Because the tool is currently experimental and hidden behind an environment flag, you must enable it manually via the terminal. [1] (https://www.androidauthority.com/apksim-run-android-apps-on-mac-without-emulator-3746024/), [2] (https://timesofindia.indiatimes.com/technology/tech-news/google-is-testing-a-hidden-apksim-tool-that-runs-android-apps-on-mac-and-linux-without-an-emulator/articleshow/136730439.cms), [3] (https://shiftdelete.net/en/google-apksim-android-apps-mac-linux-without-emulator)
+
+Step-by-Step Setup
+
+1. Install the Android CLI
+Open your terminal and run the official installation script for Linux x86_64:bash
+curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+Use code with caution.
+(Make sure the installation directory is added to your system PATH if prompted by the installer.) [1] (https://www.androidauthority.com/apksim-run-android-apps-on-mac-without-emulator-3746024/)
+2. Update the CLI
+Ensure you are on the latest build (version 1.1.17205650 or newer) by running: [1] (https://www.androidauthority.com/apksim-run-android-apps-on-mac-without-emulator-3746024/), [2] (https://shiftdelete.net/en/google-apksim-android-apps-mac-linux-without-emulator)
+bash
+android update
+Use code with caution.
+3. Run your APK with the feature flag
+Navigate to the directory containing your APK file (e.g., cd ~/Downloads) and launch it using the ANDROID_CLI_APKSIM=1 environment flag:bash
+ANDROID_CLI_APKSIM=1 android apksim -- your_app.apk
+Use code with caution.
+
+	• First-time download. On your first run, the CLI will automatically download the required runtime components (roughly 600 MB once installed).
+	• ADB support. If you need to connect the app to Android Debug Bridge for development, you can launch the daemon with: [1] (https://www.linkedin.com/posts/jorgecastillopr_running-android-apps-on-your-mac-without-activity-7537602419824693249-7nMh), [2] (https://x.com/evowizz/status/2131792947142090960), [3] (https://www.androidauthority.com/apksim-run-android-apps-on-mac-without-emulator-3746024/), [4] (https://shiftdelete.net/en/google-apksim-android-apps-mac-linux-without-emulator)
+bash
+ANDROID_CLI_APKSIM=1 android apksim -- adbd
+Use code with caution.
+
+Important Caveats
+
+• Architecture. It currently only supports x86_64 on Linux (ARM64 Linux is not supported yet).
+• Experimental status. Since apksim runs the Android 17 framework directly on a desktop build of the Android Runtime (ART) by faking system services rather than booting a full OS, apps that heavily rely on Google Play Services or complex hardware hooks may crash or display a black screen. [1] (https://x.com/evowizz/status/2131792947142090960), [2] (https://www.androidauthority.com/apksim-run-android-apps-on-mac-without-emulator-3746024/), [3] (https://timesofindia.indiatimes.com/technology/tech-news/google-is-testing-a-hidden-apksim-tool-that-runs-android-apps-on-mac-and-linux-without-an-emulator/articleshow/136730439.cms), [4] (https://shiftdelete.net/en/google-apksim-android-apps-mac-linux-without-emulator)
+If you run into any issues or want to explore further, let me know:
+• Your Linux distribution and desktop environment (e.g., Wayland vs. X11)
+• Any specific error messages or black-screen behavior you encounter
+• Whether you're testing your own development APK or trying to run a third-party app
+I can help you troubleshoot or point you toward better-suited alternatives if needed.
+
+
+
+
+
+
+curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+
+
+
+
+
+
+
+
+
+

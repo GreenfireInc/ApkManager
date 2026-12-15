@@ -6,6 +6,7 @@ namespace ApkManager.Core {
 
     public enum RuntimeEngine {
         ANDROID_TRANSLATION_LAYER,
+        DROIDSIM,
         LEPTON,
         WAYDROID
     }
@@ -119,6 +120,8 @@ namespace ApkManager.Core {
             switch (value) {
             case "android-translation-layer":
                 return RuntimeEngine.ANDROID_TRANSLATION_LAYER;
+            case "droidsim":
+                return RuntimeEngine.DROIDSIM;
             case "lepton":
                 return RuntimeEngine.LEPTON;
             default:
@@ -130,6 +133,8 @@ namespace ApkManager.Core {
             switch (engine) {
             case RuntimeEngine.ANDROID_TRANSLATION_LAYER:
                 return "android-translation-layer";
+            case RuntimeEngine.DROIDSIM:
+                return "droidsim";
             case RuntimeEngine.LEPTON:
                 return "lepton";
             default:
@@ -141,6 +146,8 @@ namespace ApkManager.Core {
             switch (engine) {
             case RuntimeEngine.ANDROID_TRANSLATION_LAYER:
                 return "Android Translation Layer";
+            case RuntimeEngine.DROIDSIM:
+                return "DroidSim";
             case RuntimeEngine.LEPTON:
                 return "Lepton";
             default:

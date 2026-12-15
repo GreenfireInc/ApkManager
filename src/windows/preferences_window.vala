@@ -73,6 +73,7 @@ namespace ApkManager.Windows {
             // Alphabetical. Order must match the RuntimeEngine enum values.
             runtime_engine_row.model = new Gtk.StringList(new string[] {
                 "Android Translation Layer",
+                "DroidSim",
                 "Lepton",
                 "Waydroid"
             });
@@ -303,6 +304,8 @@ namespace ApkManager.Windows {
             case RuntimeEngine.ANDROID_TRANSLATION_LAYER:
                 return program_present("android-translation-layer")
                     || atl_appimage_in_home();
+            case RuntimeEngine.DROIDSIM:
+                return RuntimeRunner.droidsim_program() != null;
             case RuntimeEngine.LEPTON:
                 return lepton_installed();
             default:
@@ -445,6 +448,9 @@ namespace ApkManager.Windows {
                 return;
             case RuntimeEngine.ANDROID_TRANSLATION_LAYER:
                 filename = "runtime.androidTranslationLayer.svg";
+                break;
+            case RuntimeEngine.DROIDSIM:
+                filename = "runtime.droidsim.svg";
                 break;
             default:
                 filename = "runtime.waydroid.svg";
