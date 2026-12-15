@@ -123,6 +123,7 @@ runtime_icon_dir = join_paths(get_option('datadir'), 'apk-manager', 'icons', 'ru
 foreach icon : [
   'runtime.waydroid.svg',
   'runtime.androidTranslationLayer.svg',
+  'runtime.droidsim.svg',
   'runtime.lepton.svg',
   'runtime.lepton.symbolic.svg'
 ]

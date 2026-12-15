@@ -39,6 +39,7 @@
   <gresource prefix="/com/github/ApkManager/icons/runtimes">
     <file alias="runtime.waydroid.svg">public/assets/icons/runtimes/runtime.waydroid.svg</file>
     <file alias="runtime.androidTranslationLayer.svg">public/assets/icons/runtimes/runtime.androidTranslationLayer.svg</file>
+    <file alias="runtime.droidsim.svg">public/assets/icons/runtimes/runtime.droidsim.svg</file>
     <file alias="runtime.lepton.svg">public/assets/icons/runtimes/runtime.lepton.svg</file>
   </gresource>
   <gresource prefix="/com/github/ApkManager/icons/fiatPlatforms">

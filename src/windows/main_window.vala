@@ -1193,14 +1193,16 @@ namespace ApkManager.Windows {
             }
         }
 
-        // Lepton has its own debug run; every other runtime debugs with Android Translation Layer.
+        // Lepton has its own debug run. DroidSim streams apksim. Every other
+        // runtime debugs with Android Translation Layer.
         private async void start_debug() {
             if (closed || active_session == null) {
                 return;
             }
             var apk_path = active_session.apk_path;
-            var engine = AppSettings.get_default().get_runtime_engine() == RuntimeEngine.LEPTON
-                ? RuntimeEngine.LEPTON
+            var selected = AppSettings.get_default().get_runtime_engine();
+            var engine = selected == RuntimeEngine.LEPTON || selected == RuntimeEngine.DROIDSIM
+                ? selected
                 : RuntimeEngine.ANDROID_TRANSLATION_LAYER;
             var label = AppSettings.runtime_engine_label(engine);
             stop_debug();
@@ -1235,6 +1237,8 @@ namespace ApkManager.Windows {
             try {
                 if (engine == RuntimeEngine.LEPTON) {
                     yield RuntimeRunner.start_lepton_debug(session, apk_path);
+                } else if (engine == RuntimeEngine.DROIDSIM) {
+                    RuntimeRunner.start_droidsim_debug(session, apk_path);
                 } else {
                     RuntimeRunner.start_atl_debug(session, apk_path);
                 }

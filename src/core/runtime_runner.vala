@@ -75,6 +75,9 @@ namespace ApkManager.Core {
             case RuntimeEngine.ANDROID_TRANSLATION_LAYER:
                 yield run_android_translation_layer(apk_path, (owned) late_failure);
                 break;
+            case RuntimeEngine.DROIDSIM:
+                yield run_droidsim(apk_path, (owned) late_failure);
+                break;
             case RuntimeEngine.LEPTON:
                 yield run_lepton(apk_path, (owned) late_failure);
                 break;
@@ -100,6 +103,22 @@ namespace ApkManager.Core {
             }, (owned) late_failure);
         }
 
+        // Google's experimental apksim, also called DroidSim. The command is
+        // hidden until ANDROID_CLI_APKSIM=1 is set. See
+        // 00.references/from.Corey/Dec14.Research.Linux.Android.APKSim.
+        private static async void run_droidsim(
+            string apk_path,
+            owned RuntimeLateFailure? late_failure
+        ) throws Error {
+            var program = droidsim_program();
+            if (program == null) {
+                throw new RuntimeRunError.NOT_INSTALLED("DroidSim is not installed.");
+            }
+            yield launch_and_watch({ program, "apksim", "--", apk_path }, (launcher) => {
+                launcher.setenv("ANDROID_CLI_APKSIM", "1", true);
+            }, (owned) late_failure);
+        }
+
         // Verbose Android logs plus ART's JNI trace, from
         // docs/research/20261121.research.apkmanager.android-translation-layer.debug-output.grok-4.7.md.
         // The process keeps running after startup, so lines are delivered as they are printed.
@@ -115,6 +134,18 @@ namespace ApkManager.Core {
                 environment += "GDK_DEBUG=gl-egl";
             }
             session.environment = environment;
+            spawn_debug(session);
+        }
+
+        // Same launch as Run, with both pipes kept so the debug page can list errors.
+        public static void start_droidsim_debug(RuntimeDebugSession session, string apk_path) throws Error {
+            var program = droidsim_program();
+            if (program == null) {
+                throw new RuntimeRunError.NOT_INSTALLED("DroidSim is not installed.");
+            }
+            session.engine = RuntimeEngine.DROIDSIM;
+            session.command = { program, "apksim", "--", apk_path };
+            session.environment = { "ANDROID_CLI_APKSIM=1" };
             spawn_debug(session);
         }
 
@@ -731,6 +762,23 @@ namespace ApkManager.Core {
                 }
                 var packaged = yield package_version(atl);
                 return packaged != "" ? packaged : appimage_version(atl);
+            case RuntimeEngine.DROIDSIM:
+                var android = droidsim_program();
+                if (android == null) {
+                    return "";
+                }
+                var cli = yield package_version(android);
+                if (cli != "") {
+                    return cli;
+                }
+                try {
+                    var result = yield run_command({ android, "version" });
+                    if (result.ok && result.text != "") {
+                        return result.text.split("\n")[0].strip();
+                    }
+                } catch (Error e) {
+                }
+                return "";
             case RuntimeEngine.LEPTON:
                 var tool = find_lepton();
                 if (tool == null) {
@@ -776,6 +824,12 @@ namespace ApkManager.Core {
                 }
                 if (built == null) {
                     built = yield appimage_build_date(atl);
+                }
+                break;
+            case RuntimeEngine.DROIDSIM:
+                var android = droidsim_program();
+                if (android != null) {
+                    built = modified_time(android);
                 }
                 break;
             case RuntimeEngine.LEPTON:
@@ -1011,6 +1065,16 @@ namespace ApkManager.Core {
                 "/usr/bin/waydroid-launcher",
                 "/run/host/usr/bin/waydroid",
                 "/run/host/usr/bin/waydroid-launcher"
+            });
+        }
+
+        public static string? droidsim_program() {
+            return first_executable({
+                Environment.find_program_in_path("android"),
+                Path.build_filename(Environment.get_home_dir(), ".local", "bin", "android"),
+                "/usr/local/bin/android",
+                "/usr/bin/android",
+                "/run/host/usr/bin/android"
             });
         }
 
