@@ -17,6 +17,8 @@ namespace ApkManager.Core {
         public string page_url { get; construct; }
         public string version_name { get; construct set; default = ""; }
         public string version_date { get; construct set; default = ""; }
+        // Developer site from the store listing, filled when the download dialog opens.
+        public string author_website { get; set; default = ""; }
 
         public ApkStoreResult(
             ApkStoreSource source,

@@ -13,7 +13,12 @@ namespace ApkManager.Windows {
             string? existing_install_path = null,
             string? existing_version_label = null,
             string? new_version_label = null,
-            bool same_version = false
+            bool same_version = false,
+            string version_name = "",
+            string version_date = "",
+            string description = "",
+            string website = "",
+            string author_website = ""
         ) {
             title = dialog_title(
                 app_name,
@@ -21,7 +26,7 @@ namespace ApkManager.Windows {
                 replace_existing,
                 same_version
             );
-            content_width = 360;
+            content_width = 440;
             content_height = -1;
             follows_content_size = true;
             presentation_mode = Adw.DialogPresentationMode.FLOATING;
@@ -34,7 +39,12 @@ namespace ApkManager.Windows {
                 existing_install_path,
                 existing_version_label,
                 new_version_label,
-                same_version
+                same_version,
+                version_name,
+                version_date,
+                description,
+                website,
+                author_website
             );
         }
 
@@ -64,7 +74,12 @@ namespace ApkManager.Windows {
             string? existing_install_path,
             string? existing_version_label,
             string? new_version_label,
-            bool same_version
+            bool same_version,
+            string version_name,
+            string version_date,
+            string description,
+            string website,
+            string author_website
         ) {
             var box = new Gtk.Box(Gtk.Orientation.VERTICAL, 12);
             box.margin_top = 20;
@@ -92,6 +107,12 @@ namespace ApkManager.Windows {
             app_icon.margin_top = 4;
             app_icon.margin_bottom = 4;
             box.append(app_icon);
+
+            var details = new Gtk.Box(Gtk.Orientation.VERTICAL, 10);
+            details.append(detail_block("Version", version_line(version_name, version_date)));
+            details.append(detail_block("Description", listed_or_missing(description)));
+            details.append(website_block(website, author_website));
+            box.append(details);
 
             if (replace_existing && existing_install_path != null && existing_install_path != "") {
                 var notice = new Gtk.Label(build_replace_notice(
@@ -160,6 +181,101 @@ namespace ApkManager.Windows {
 
             child = box;
             default_widget = cancel_button;
+        }
+
+        private static Gtk.Widget detail_block(string title, string value) {
+            var block = new Gtk.Box(Gtk.Orientation.VERTICAL, 2);
+            var heading = new Gtk.Label(title);
+            heading.xalign = 0;
+            heading.add_css_class("caption");
+            heading.add_css_class("dim-label");
+            var body = new Gtk.Label(value);
+            body.xalign = 0;
+            body.wrap = true;
+            body.wrap_mode = Pango.WrapMode.WORD_CHAR;
+            body.max_width_chars = 42;
+            body.selectable = true;
+            block.append(heading);
+            block.append(body);
+            return block;
+        }
+
+        private static Gtk.Widget website_block(string website, string author_website) {
+            var block = new Gtk.Box(Gtk.Orientation.VERTICAL, 8);
+            var heading = new Gtk.Label("Website");
+            heading.xalign = 0;
+            heading.add_css_class("caption");
+            heading.add_css_class("dim-label");
+            block.append(heading);
+            block.append(website_link("Store page", website));
+            block.append(website_link("Author", author_website));
+            return block;
+        }
+
+        private static Gtk.Widget website_link(string caption, string url) {
+            var row = new Gtk.Box(Gtk.Orientation.VERTICAL, 2);
+            var heading = new Gtk.Label(caption);
+            heading.xalign = 0;
+            heading.add_css_class("caption");
+            var site = url.strip();
+            if (site == "") {
+                var missing = new Gtk.Label("Not listed by this store");
+                missing.xalign = 0;
+                missing.wrap = true;
+                row.append(heading);
+                row.append(missing);
+                return row;
+            }
+
+            var link = new Gtk.LinkButton.with_label(site, site);
+            link.halign = Gtk.Align.START;
+            var label = link.child as Gtk.Label;
+            if (label != null) {
+                label.wrap = true;
+                label.wrap_mode = Pango.WrapMode.WORD_CHAR;
+                label.max_width_chars = 42;
+                label.xalign = 0;
+            }
+            row.append(heading);
+            row.append(link);
+            return row;
+        }
+
+        private static string version_line(string version_name, string version_date) {
+            var version = version_name.strip();
+            var date = display_version_date(version_date);
+            if (version != "" && date != "") {
+                return "%s · %s".printf(version, date);
+            }
+            if (version != "") {
+                return version;
+            }
+            if (date != "") {
+                return date;
+            }
+            return "Not listed by this store";
+        }
+
+        private static string display_version_date(string version_date) {
+            var date = version_date.strip();
+            if (date.length == 8) {
+                bool digits = true;
+                for (int i = 0; i < date.length; i++) {
+                    if (!date.get_char(i).isdigit()) {
+                        digits = false;
+                        break;
+                    }
+                }
+                if (digits) {
+                    return "%s-%s-%s".printf(date.substring(0, 4), date.substring(4, 2), date.substring(6, 2));
+                }
+            }
+            return date;
+        }
+
+        private static string listed_or_missing(string value) {
+            var text = value.strip();
+            return text != "" ? text : "Not listed by this store";
         }
 
         private static string confirm_button_label(

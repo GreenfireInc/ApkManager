@@ -529,6 +529,86 @@ namespace ApkManager.Core {
             ));
         }
 
+        // Developer site for the download dialog. F-Droid and IzzyOnDroid print it as
+        // the package page's website link. Aptoide returns it on getApp.
+        public async string lookup_author_website(ApkStoreResult result) throws Error {
+            if (result.author_website.strip() != "") {
+                return result.author_website.strip();
+            }
+            string? site = null;
+            switch (result.source) {
+            case ApkStoreSource.FDROID:
+            case ApkStoreSource.IZZYONDROID:
+                if (result.page_url.strip() != "") {
+                    var html = yield HttpClient.get_string(result.page_url, HttpClient.BROWSER_USER_AGENT);
+                    site = package_page_website(html);
+                }
+                break;
+            case ApkStoreSource.APTOIDE:
+                if (result.package_id.strip() != "") {
+                    site = yield aptoide_author_website(result.package_id);
+                }
+                break;
+            default:
+                break;
+            }
+            if (site != null && (site.has_prefix("http://") || site.has_prefix("https://"))) {
+                result.author_website = site;
+                return site;
+            }
+            return "";
+        }
+
+        private static string? package_page_website(string html) {
+            try {
+                var regex = new Regex(
+                    "id=[\"']website[\"'][\\s\\S]{0,300}?href=[\"'](https?://[^\"']+)[\"']",
+                    RegexCompileFlags.DOTALL
+                );
+                MatchInfo match;
+                if (regex.match(html, 0, out match)) {
+                    return (match.fetch(1) ?? "").strip();
+                }
+            } catch (RegexError e) {
+                warning("Author website parse failed: %s", e.message);
+            }
+            return null;
+        }
+
+        private async string? aptoide_author_website(string package_id) throws Error {
+            var url = "https://ws2.aptoide.com/api/7/getApp?package_name=%s".printf(
+                Uri.escape_string(package_id)
+            );
+            var json_text = yield HttpClient.get_string(url, APTOIDE_USER_AGENT);
+            var parser = new Json.Parser();
+            parser.load_from_data(json_text, -1);
+            var root = parser.get_root().get_object();
+            if (root == null || !root.has_member("nodes")) {
+                return null;
+            }
+            var nodes = root.get_object_member("nodes");
+            if (nodes == null || !nodes.has_member("meta")) {
+                return null;
+            }
+            var meta = nodes.get_object_member("meta");
+            if (meta == null || !meta.has_member("data")) {
+                return null;
+            }
+            var data = meta.get_object_member("data");
+            if (data == null || !data.has_member("developer")) {
+                return null;
+            }
+            var developer = data.get_object_member("developer");
+            if (developer == null || !developer.has_member("website")) {
+                return null;
+            }
+            var website_node = developer.get_member("website");
+            if (website_node.get_node_type() != Json.NodeType.VALUE) {
+                return null;
+            }
+            return developer.get_string_member("website").strip();
+        }
+
         public string browser_download_url(ApkStoreResult result) {
             if (result.page_url.has_suffix("/")) {
                 return result.page_url + "download";

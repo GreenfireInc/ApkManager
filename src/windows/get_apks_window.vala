@@ -21,6 +21,7 @@ namespace ApkManager.Windows {
         private Cancellable? search_cancellable;
         private Cancellable? download_cancellable;
         private Cancellable? install_check_cancellable;
+        private bool confirm_in_progress = false;
 
         public GetApksWindow(Gtk.Window parent) {
             Object(
@@ -32,6 +33,10 @@ namespace ApkManager.Windows {
                 destroy_with_parent: true
             );
             build_ui();
+            close_request.connect(() => {
+                confirm_in_progress = false;
+                return false;
+            });
         }
 
         private void build_ui() {
@@ -536,11 +541,30 @@ namespace ApkManager.Windows {
         }
 
         private void on_download_clicked() {
-            if (selected_result == null) {
+            if (selected_result == null || confirm_in_progress) {
                 return;
             }
+            present_download_dialog.begin(selected_result);
+        }
 
-            var result = selected_result;
+        private async void present_download_dialog(ApkStoreResult result) {
+            confirm_in_progress = true;
+            var previous_status = status_label.label;
+            status_label.set_text("Loading details for %s…".printf(result.name));
+            var author_website = "";
+            try {
+                author_website = yield store_search.lookup_author_website(result);
+            } catch (Error e) {
+                warning("Could not load author website for %s: %s", result.name, e.message);
+            }
+            if (!confirm_in_progress || selected_result != result) {
+                confirm_in_progress = false;
+                status_label.set_text(previous_status);
+                return;
+            }
+            status_label.set_text(previous_status);
+            confirm_in_progress = false;
+
             var browser_download = store_search.requires_browser_download(result);
             var replace_existing = !browser_download
                 && selected_install_status != null
@@ -555,7 +579,12 @@ namespace ApkManager.Windows {
                 replace_existing ? selected_install_status.existing_path : null,
                 existing_version,
                 result.version_name,
-                replace_existing && selected_install_status.same_version
+                replace_existing && selected_install_status.same_version,
+                result.version_name,
+                result.version_date,
+                result.summary,
+                result.page_url,
+                author_website
             );
             dialog.confirmed.connect(() => {
                 if (browser_download) {
@@ -645,9 +674,15 @@ namespace ApkManager.Windows {
                 store_search.record_installed(result, download_url, installed_path);
             }
 
-            status_label.set_text("Installed to %s".printf(installed_path));
+            status_label.set_text("Installed to %s. You can download another package.".printf(installed_path));
             apk_ready(installed_path);
-            close();
+            if (selected_result == result) {
+                if (install_check_cancellable != null) {
+                    install_check_cancellable.cancel();
+                }
+                install_check_cancellable = new Cancellable();
+                check_selected_install_state.begin(result, install_check_cancellable);
+            }
         }
 
         private async string install_downloaded_async(
